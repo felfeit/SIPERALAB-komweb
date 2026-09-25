@@ -10,6 +10,7 @@
   --color-surface: #ffffff;
   --color-card: #f2f4f6;
   --color-background: #ffffff;
+  --color-border: #e2e8f0;
   --color-input-border: #cbd5e1;
   --color-text: #222222;
   --color-text-muted: #555555;
@@ -24,6 +25,7 @@
   --color-status-good-background: #D4EFDF;
   --radius-small: 6px;
   --radius-medium: 8px;
+  --radius: var(--radius-medium);
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -57,6 +59,7 @@ main,
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  flex-wrap: wrap;
   margin-block: var(--space-6) var(--space-8);
   padding: var(--space-4) var(--space-6);
   background-color: var(--color-primary);
@@ -75,6 +78,14 @@ main,
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-5);
+}
+
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .site-navigation a {
@@ -109,6 +120,27 @@ main,
   font-size: 1.25rem;
 }
 
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.hero_content,
+.hero_media {
+  min-width: 0;
+}
+
+.hero_content,
+.hero_media {
+  flex: 1 1 0;
+}
+
+
 .home-illustration {
   display: block;
   width: min(520px, 100%);
@@ -120,16 +152,29 @@ main,
   padding-left: var(--space-5);
 }
 
+.equipment-list,
 .equipment-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
   margin-top: var(--space-4);
+}
+
+.equipment-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .equipment-card {
   display: flex;
   flex-direction: column;
+  height: 100%;
   padding: var(--space-5);
   background-color: var(--color-card);
   border-radius: var(--radius-medium);
@@ -228,6 +273,23 @@ main,
 .form-field textarea {
   width: min(100%, 36rem);
   resize: vertical;
+}
+
+.form-grid {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.form-actions > * {
+  flex: 1 1 10rem;
 }
 
 .form-help {
@@ -342,4 +404,43 @@ a:focus-visible {
   .site-navigation {
     gap: var(--space-3) var(--space-4);
   }
+}
+
+@media (min-width: 48rem) {
+ .hero {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .hero_content,
+  .hero_media {
+    flex: 1 1 0;
+  }
+
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .equipment-list,
+  .equipment-grid {
+    gap: var(--space-5);
+  }
+
+  .hero {
+    padding: var(--space-6);
+  }
+}
+
+img,
+svg,
+video {
+ display: block;
+ max-width: 100%;
+ height: auto;
+}
+.equipment-card {
+ min-width: 0;
+ overflow-wrap: anywhere;
 }

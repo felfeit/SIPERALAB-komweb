@@ -33,47 +33,51 @@
       <fieldset>
         <legend>Data peminjam</legend>
 
-        <div class="form-field">
-          <label for="nim">NIM</label>
-          <input id="nim" name="nim" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required
-            placeholder="Masukkan 10 digit NIM" />
-        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="nim">NIM</label>
+            <input id="nim" name="nim" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required
+              placeholder="Masukkan 10 digit NIM" />
+          </div>
 
-        <div class="form-field">
-          <label for="nama">Nama lengkap</label>
-          <input id="nama" name="nama" type="text" autocomplete="name" minlength="3" required
-            placeholder="Masukkan nama lengkap" />
+          <div class="form-field">
+            <label for="nama">Nama lengkap</label>
+            <input id="nama" name="nama" type="text" autocomplete="name" minlength="3" required
+              placeholder="Masukkan nama lengkap" />
+          </div>
         </div>
       </fieldset>
 
       <fieldset>
         <legend>Detail peminjaman</legend>
 
-        <div class="form-field">
-          <label for="alat">Peralatan</label>
-          <select id="alat" name="alat" required>
-            <option value="">-- Pilih peralatan --</option>
-            <option value="multimeter">Multimeter Digital</option>
-            <option value="router">Router</option>
-            <option value="kamera">Kamera</option>
-          </select>
-        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="alat">Peralatan</label>
+            <select id="alat" name="alat" required>
+              <option value="">-- Pilih peralatan --</option>
+              <option value="multimeter">Multimeter Digital</option>
+              <option value="router">Router</option>
+              <option value="kamera">Kamera</option>
+            </select>
+          </div>
 
-        <div class="form-field">
-          <label for="tanggal-pinjam">Tanggal peminjaman</label>
-          <input id="tanggal-pinjam" name="tanggal_pinjam" type="date" required />
-        </div>
+          <div class="form-field">
+            <label for="tanggal-pinjam">Tanggal peminjaman</label>
+            <input id="tanggal-pinjam" name="tanggal_pinjam" type="date" required />
+          </div>
 
-        <div class="form-field">
-          <label for="durasi">Durasi peminjaman (hari)</label>
-          <p id="duration-help" class="form-help">Durasi 1 sampai 7 hari.</p>
-          <input id="durasi" name="durasi" type="number" min="1" max="7" aria-describedby="duration-help" required />
-        </div>
+          <div class="form-field">
+            <label for="durasi">Durasi peminjaman (hari)</label>
+            <p id="duration-help" class="form-help">Durasi 1 sampai 7 hari.</p>
+            <input id="durasi" name="durasi" type="number" min="1" max="7" aria-describedby="duration-help" required />
+          </div>
 
-        <div class="form-field">
-          <label for="keperluan">Keperluan</label>
-          <textarea id="keperluan" name="keperluan" minlength="10" maxlength="300" rows="5" required
-            placeholder="Jelaskan keperluan peminjaman alat (min. 10 karakter)"></textarea>
+          <div class="form-field">
+            <label for="keperluan">Keperluan</label>
+            <textarea id="keperluan" name="keperluan" minlength="10" maxlength="300" rows="5" required
+              placeholder="Jelaskan keperluan peminjaman alat (min. 10 karakter)"></textarea>
+          </div>
         </div>
       </fieldset>
 
@@ -82,7 +86,9 @@
         <label for="setuju">Saya menyetujui aturan peminjaman laboratorium.</label>
       </div>
 
-      <button type="submit" class="button-primary">Kirim pengajuan</button>
+      <div class="form-actions">
+        <button type="submit" class="button-primary">Kirim pengajuan</button>
+      </div>
     </form>
   </main>
 
