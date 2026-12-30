@@ -16,8 +16,9 @@ SIPERALAB is a Laboratory Equipment Borrowing System for Informatics Engineering
 
 1. Check `docs/prd/` for product rules and permanent requirement IDs (`FR-n`, `NFR-n`).
 2. Check `docs/trd/` for technical contracts, database tables, and API interfaces.
-3. Do not invent business rules that conflict with the PRDs.
-4. Never mark a test or verification item as complete before you run it.
+3. Follow `docs/design/DESIGN.md` and the corresponding screen mockup in `docs/design/screens/` for all UI implementations.
+4. Do not invent business rules that conflict with the PRDs.
+5. Never mark a test or verification item as complete before you run it.
 
 ## 4. Tech Stack Rules
 
