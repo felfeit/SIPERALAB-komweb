@@ -1,10 +1,16 @@
+import { fail } from '@sveltejs/kit';
 import { asc, eq } from 'drizzle-orm';
 import { addDaysToDateString, getTodayWibDateString } from '#lib/domain/calendar.ts';
 import { EQUIPMENT_CATEGORIES } from '#lib/domain/equipment.ts';
 import { db } from '#lib/server/db/index.ts';
 import { equipment } from '#lib/server/db/schema.ts';
 import { getMaxReservedUnitsForEquipmentBatch } from '#lib/server/services/availability.ts';
-import type { PageServerLoad } from './$types';
+import {
+	issueStatusLookupMagicLinks,
+	statusLookupInputSchema
+} from '#lib/server/services/loan-requests.ts';
+import { magicLinkRateLimiter } from '#lib/server/services/tokens.ts';
+import type { Actions, PageServerLoad } from './$types';
 
 const FEATURED_SLUGS = [
 	'lenovo-thinkpad-e14-gen-4',
@@ -90,4 +96,38 @@ export const load: PageServerLoad = async () => {
 		categories,
 		featuredEquipment
 	};
+};
+
+export const actions: Actions = {
+	lookup: async ({ request, getClientAddress }) => {
+		const formData = await request.formData();
+		const rawIdentifier = formData.get('identifier');
+		const identifier = typeof rawIdentifier === 'string' ? rawIdentifier.trim() : '';
+
+		const parsed = statusLookupInputSchema.safeParse({ identifier });
+		if (!parsed.success) {
+			return fail(400, {
+				identifier,
+				lookupError:
+					parsed.error.flatten().fieldErrors.identifier?.[0] ??
+					'Masukkan alamat email kampus atau kode transaksi yang valid.'
+			});
+		}
+
+		const clientIp = getClientAddress();
+		const ipLimit = magicLinkRateLimiter.check(`home-lookup:ip:${clientIp}`);
+		if (!ipLimit.allowed) {
+			return fail(429, {
+				identifier,
+				lookupError: 'Terlalu banyak permintaan Magic Link. Coba lagi beberapa menit lagi.'
+			});
+		}
+
+		const result = await issueStatusLookupMagicLinks(parsed.data.identifier);
+		return {
+			lookupSuccess: true as const,
+			identifier,
+			maskedEmail: result.maskedEmail
+		};
+	}
 };

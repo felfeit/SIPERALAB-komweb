@@ -25,7 +25,11 @@
 			label: 'Tata Cara',
 			match: (path: string) => path === '/guide'
 		},
-		{ href: `${resolve('/(public)')}#track-request`, label: 'Cek Status', match: () => false }
+		{
+			href: resolve('/(public)/requests/lookup'),
+			label: 'Cek Status',
+			match: (path: string) => path.startsWith('/requests')
+		}
 	] as const;
 
 	const picLoginHref = `${resolve('/(public)')}pic/login`;
@@ -38,7 +42,7 @@
 <div class="flex min-h-screen flex-col bg-surface text-ink">
 	<!-- Top Navigation Bar -->
 	<header class="sticky top-0 z-40 border-b border-border-subtle bg-surface/95 backdrop-blur-sm">
-		<div class="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6">
+		<div class="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6">
 			<!-- Brand Logo -->
 			<a
 				href={resolve('/(public)')}
@@ -66,7 +70,7 @@
 						{link.label}
 						{#if link.match(pathname)}
 							<span
-								class="absolute right-0 -bottom-0.5 left-0 h-[2px] rounded-full bg-brand"
+								class="absolute right-0 -bottom-0.5 left-0 h-0.5 rounded-full bg-brand"
 								aria-hidden="true"
 							></span>
 						{/if}
@@ -143,7 +147,7 @@
 
 	<!-- 3-Column Footer -->
 	<footer class="mt-20 border-t border-border-subtle bg-surface">
-		<div class="mx-auto max-w-[1280px] px-4 py-12 sm:px-6">
+		<div class="mx-auto max-w-7xl px-4 py-12 sm:px-6">
 			<div class="grid grid-cols-1 gap-10 md:grid-cols-3">
 				<!-- Column 1: Brand & Description -->
 				<div class="space-y-3">

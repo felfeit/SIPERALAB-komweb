@@ -1,13 +1,15 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import {
 		ArrowRight,
 		Calendar,
 		CalendarClock,
-		CheckCircle2,
+		CircleCheck,
 		Grid2x2,
 		Layers,
 		Link2,
+		LoaderCircle,
 		Mail,
 		QrCode,
 		Search,
@@ -19,7 +21,7 @@
 	import { EQUIPMENT_CATEGORIES } from '#lib/domain/equipment.ts';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	let searchKeyword = $state('');
 	let searchCategory = $state('');
@@ -31,21 +33,8 @@
 		if (!searchEnd) searchEnd = data.defaultEndDate;
 	});
 
-	let trackEmail = $state('');
-	let trackNotice = $state<string | null>(null);
-	let trackError = $state<string | null>(null);
-
-	function handleTrackSubmit(event: SubmitEvent) {
-		event.preventDefault();
-		const normalized = trackEmail.trim().toLowerCase();
-		if (!normalized || !normalized.includes('@') || !normalized.includes('.')) {
-			trackError = 'Masukkan alamat email kampus yang valid.';
-			trackNotice = null;
-			return;
-		}
-		trackError = null;
-		trackNotice = `Jika terdapat pengajuan aktif untuk ${normalized}, tautan Magic Link akan dikirimkan ke kotak masuk email kampus Anda.`;
-	}
+	let trackIdentifier = $state('');
+	let trackingSubmit = $state(false);
 
 	const policyCards = [
 		{
@@ -397,7 +386,18 @@
 					</p>
 				</div>
 
-				<form onsubmit={handleTrackSubmit} class="flex w-full max-w-md flex-col gap-3 sm:flex-row">
+				<form
+					method="POST"
+					action="?/lookup"
+					{@attach enhance(() => {
+						trackingSubmit = true;
+						return async ({ update }) => {
+							trackingSubmit = false;
+							await update();
+						};
+					})}
+					class="flex w-full max-w-md flex-col gap-3 sm:flex-row"
+				>
 					<div class="relative flex-1">
 						<Mail
 							size={18}
@@ -405,33 +405,49 @@
 							class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-muted"
 						/>
 						<input
-							type="email"
-							bind:value={trackEmail}
-							placeholder="nama@mahasiswa.kampus.ac.id"
-							aria-label="Email kampus peminjam"
+							name="identifier"
+							type="text"
+							required
+							bind:value={trackIdentifier}
+							placeholder="nama@mahasiswa.kampus.ac.id atau REQ-2026-..."
+							aria-label="Email kampus atau kode transaksi peminjam"
 							class="w-full rounded-full bg-surface py-3 pr-4 pl-11 text-sm text-ink placeholder:text-ink-muted focus:ring-2 focus:ring-brand focus:outline-none"
 						/>
 					</div>
 					<button
 						type="submit"
-						class="shrink-0 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
+						disabled={trackingSubmit}
+						class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
 					>
-						Kirim Magic Link
+						{#if trackingSubmit}
+							<LoaderCircle size={16} strokeWidth={1.75} class="animate-spin" />
+							<span>Mengirim...</span>
+						{:else}
+							<span>Kirim Magic Link</span>
+						{/if}
 					</button>
 				</form>
 			</div>
 
-			{#if trackError}
-				<p class="mt-4 text-sm font-medium text-red-300" role="alert">{trackError}</p>
+			{#if form && 'lookupError' in form && form.lookupError}
+				<p class="mt-4 text-sm font-medium text-red-300" role="alert">{form.lookupError}</p>
 			{/if}
 
-			{#if trackNotice}
+			{#if form && 'lookupSuccess' in form && form.lookupSuccess}
 				<div
 					class="mt-4 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
 					role="status"
 				>
-					<CheckCircle2 size={16} strokeWidth={1.75} class="shrink-0" />
-					<span>{trackNotice}</span>
+					<CircleCheck size={16} strokeWidth={1.75} class="shrink-0" />
+					<span>
+						{#if form.maskedEmail}
+							Tautan Magic Link akses status (berlaku 24 jam) telah dikirim ke
+							<strong>{form.maskedEmail}</strong>.
+						{:else}
+							Jika terdapat pengajuan aktif untuk data tersebut, tautan Magic Link akan dikirimkan
+							ke email kampus terdaftar.
+						{/if}
+					</span>
 				</div>
 			{/if}
 		</div>
