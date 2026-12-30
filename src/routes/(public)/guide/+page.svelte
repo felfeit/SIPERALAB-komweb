@@ -90,10 +90,10 @@
 	/>
 </svelte:head>
 
-<div class="mx-auto max-w-[1280px] px-4 pt-6 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
 	<!-- Dark Hero Banner -->
 	<section
-		class="rounded-[24px] bg-slate-dark px-6 py-12 text-white sm:px-12 sm:py-16"
+		class="rounded-3xl bg-slate-dark px-6 py-12 text-white sm:px-12 sm:py-16"
 		aria-labelledby="guide-hero-heading"
 	>
 		<div class="flex flex-col justify-between gap-6 md:flex-row md:items-center">

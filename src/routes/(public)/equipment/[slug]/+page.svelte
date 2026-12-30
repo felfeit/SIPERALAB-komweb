@@ -2,14 +2,14 @@
 	import { resolve } from '$app/paths';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import {
-		AlertTriangle,
+		TriangleAlert,
 		ArrowRight,
 		CalendarClock,
-		CheckCircle2,
+		CircleCheck,
 		ChevronLeft,
 		ChevronRight,
 		Info,
-		Loader2,
+		LoaderCircle,
 		Minus,
 		Package,
 		Plus
@@ -231,7 +231,7 @@
 			return: `${effectiveReturnDate}T${returnTime}`,
 			qty: String(quantity)
 		});
-		return `${resolve('/(public)')}requests/new?${params.toString()}`;
+		return `${resolve('/(public)/requests/new')}?${params.toString()}`;
 	});
 
 	const pickupTimeOptions = [
@@ -274,7 +274,7 @@
 	<meta name="description" content={data.equipment.description} />
 </svelte:head>
 
-<div class="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6">
+<div class="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
 	<!-- Breadcrumb -->
 	<nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
 		<a href={resolve('/(public)')} class="transition-colors hover:text-ink">Beranda</a>
@@ -325,7 +325,7 @@
 					/>
 				{:else if activeGalleryTab === 'specs'}
 					<div
-						class="flex aspect-[16/10] w-full flex-col justify-center rounded-2xl border border-border-subtle bg-surface-muted p-6 sm:p-8"
+						class="flex aspect-16/10 w-full flex-col justify-center rounded-2xl border border-border-subtle bg-surface-muted p-6 sm:p-8"
 					>
 						<p class="text-xs font-semibold tracking-wide text-brand uppercase">
 							Ringkasan Teknis • {data.equipment.sku}
@@ -341,7 +341,7 @@
 					</div>
 				{:else}
 					<div
-						class="flex aspect-[16/10] w-full flex-col justify-center rounded-2xl border border-border-subtle bg-surface-muted p-6 sm:p-8"
+						class="flex aspect-16/10 w-full flex-col justify-center rounded-2xl border border-border-subtle bg-surface-muted p-6 sm:p-8"
 					>
 						<p class="text-xs font-semibold tracking-wide text-brand uppercase">
 							Checklist Kelengkapan BAST
@@ -444,7 +444,7 @@
 			<div
 				class="flex items-start gap-3 rounded-2xl border border-brand/25 bg-brand-soft p-5 text-sm"
 			>
-				<AlertTriangle size={20} strokeWidth={1.75} class="mt-0.5 shrink-0 text-brand" />
+				<TriangleAlert size={20} strokeWidth={1.75} class="mt-0.5 shrink-0 text-brand" />
 				<div>
 					<p class="font-bold text-ink">Wajib Backup Data & Inspeksi Fisik</p>
 					<p class="mt-1 leading-relaxed text-ink-muted">
@@ -481,9 +481,13 @@
 							<ChevronLeft size={16} strokeWidth={1.75} />
 						</button>
 
-						<span class="min-w-[120px] text-center text-sm font-semibold text-ink">
+						<span class="min-w-30 text-center text-sm font-semibold text-ink">
 							{#if loadingMonth}
-								<Loader2 size={16} strokeWidth={1.75} class="mx-auto animate-spin text-brand" />
+								<LoaderCircle
+									size={16}
+									strokeWidth={1.75}
+									class="mx-auto animate-spin text-brand"
+								/>
 							{:else}
 								{formatMonthYearIndonesian(viewYear, viewMonth)}
 							{/if}
@@ -540,7 +544,7 @@
 				<!-- Calendar Day Grid -->
 				<div class="mt-2 grid grid-cols-7 gap-2">
 					{#each Array.from({ length: leadingPadCount }, (_, i) => i) as padIndex (padIndex)}
-						<div class="min-h-[68px] rounded-xl bg-surface-muted/40"></div>
+						<div class="min-h-17 rounded-xl bg-surface-muted/40"></div>
 					{/each}
 
 					{#each calendarCells as cell (cell.slot.date)}
@@ -552,7 +556,7 @@
 								? `${cell.slot.date} — ${cell.slot.holidayName}`
 								: `${cell.slot.date} — ${cell.slot.availableUnits} unit tersedia`}
 							class={[
-								'flex min-h-[68px] flex-col items-start justify-between rounded-xl border p-2 text-left transition-colors',
+								'flex min-h-17 flex-col items-start justify-between rounded-xl border p-2 text-left transition-colors',
 								cell.isPast &&
 									'cursor-not-allowed border-border-subtle/50 bg-surface-muted/50 opacity-45',
 								!cell.isPast && cell.isEndpoint && 'border-brand bg-brand text-white shadow-xs',
@@ -729,7 +733,7 @@
 						>
 							<Minus size={14} strokeWidth={1.75} />
 						</button>
-						<span class="min-w-[24px] text-center text-sm font-bold text-ink tabular-nums">
+						<span class="min-w-6 text-center text-sm font-bold text-ink tabular-nums">
 							{quantity}
 						</span>
 						<button
@@ -749,21 +753,21 @@
 					<div
 						class="flex items-center gap-2 rounded-xl bg-status-danger-bg px-3.5 py-2.5 text-xs font-semibold text-status-danger-text"
 					>
-						<AlertTriangle size={15} strokeWidth={1.75} class="shrink-0" />
+						<TriangleAlert size={15} strokeWidth={1.75} class="shrink-0" />
 						<span>Tanggal kembali harus sama atau setelah tanggal ambil.</span>
 					</div>
 				{:else if minAvailableInRange > 0}
 					<div
 						class="flex items-center gap-2 rounded-xl bg-status-success-bg px-3.5 py-2.5 text-xs font-semibold text-status-success-text tabular-nums"
 					>
-						<CheckCircle2 size={15} strokeWidth={1.75} class="shrink-0" />
+						<CircleCheck size={15} strokeWidth={1.75} class="shrink-0" />
 						<span>Tersedia {minAvailableInRange} Unit pada tanggal tersebut</span>
 					</div>
 				{:else}
 					<div
 						class="flex items-center gap-2 rounded-xl bg-status-danger-bg px-3.5 py-2.5 text-xs font-semibold text-status-danger-text"
 					>
-						<AlertTriangle size={15} strokeWidth={1.75} class="shrink-0" />
+						<TriangleAlert size={15} strokeWidth={1.75} class="shrink-0" />
 						<span>Stok penuh pada periode tanggal yang dipilih.</span>
 					</div>
 				{/if}
