@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: siperalab-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: siperalab
+      POSTGRES_PASSWORD: siperalab_dev_password
+      POSTGRES_DB: siperalab
+      TZ: Asia/Jakarta
+    ports:
+      - '5432:5432'
+    volumes:
+      - siperalab_pgdata:/var/lib/postgresql
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: siperalab-mailpit
+    restart: unless-stopped
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+volumes:
+  siperalab_pgdata:
