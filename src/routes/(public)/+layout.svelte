@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Mail, MapPin, Menu, Phone, ShieldCheck, X } from 'lucide-svelte';
 	import type { Snippet } from 'svelte';
+	import BrandLogo from '#lib/components/BrandLogo.svelte';
 
 	interface Props {
 		children: Snippet;
@@ -32,8 +33,6 @@
 		}
 	] as const;
 
-	const picLoginHref = `${resolve('/(public)')}pic/login`;
-
 	function closeMobileMenu() {
 		mobileMenuOpen = false;
 	}
@@ -49,11 +48,7 @@
 				class="flex items-center gap-2.5 focus:outline-none"
 				aria-label="SiPeraLab Beranda"
 			>
-				<img
-					src="/images/siperalab-logo.png"
-					alt="SiPeraLab"
-					class="h-8 w-auto object-contain sm:h-9"
-				/>
+				<BrandLogo size="md" />
 			</a>
 
 			<!-- Desktop Center Links -->
@@ -81,15 +76,13 @@
 
 			<!-- Right CTA & Mobile Menu Button -->
 			<div class="flex items-center gap-3">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- picLoginHref uses resolve('/') -->
 				<a
-					href={picLoginHref}
+					href={resolve('/pic/login')}
 					class="hidden items-center gap-2 rounded-full bg-slate-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-elevated md:inline-flex"
 				>
 					<ShieldCheck size={16} strokeWidth={1.75} />
 					<span>Login PIC</span>
 				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 				<button
 					type="button"
@@ -127,7 +120,7 @@
 						</a>
 					{/each}
 					<a
-						href={picLoginHref}
+						href={resolve('/pic/login')}
 						onclick={closeMobileMenu}
 						class="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-slate-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-elevated"
 					>
@@ -152,11 +145,7 @@
 				<!-- Column 1: Brand & Description -->
 				<div class="space-y-3">
 					<a href={resolve('/(public)')} class="inline-block" aria-label="SiPeraLab">
-						<img
-							src="/images/siperalab-logo.png"
-							alt="SiPeraLab"
-							class="h-8 w-auto object-contain"
-						/>
+						<BrandLogo size="sm" />
 					</a>
 					<p class="max-w-sm text-sm leading-relaxed text-ink-muted">
 						Sistem Informasi Peminjaman Peralatan Laboratorium Departemen Teknik Informatika untuk
