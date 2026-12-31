@@ -1,5 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { getOperatingHoursForDate } from '#lib/domain/calendar.ts';
+import { runOverdueSweep } from '#lib/server/services/overdue-cron.ts';
+import { countActivePenalties } from '#lib/server/services/penalties.ts';
 import {
 	getPicDashboardData,
 	sendBorrowerManualReminder
@@ -7,11 +9,15 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
-	const dashboard = await getPicDashboardData();
+	const [dashboard, activePenaltyCount] = await Promise.all([
+		getPicDashboardData(),
+		countActivePenalties()
+	]);
 	const todayHours = getOperatingHoursForDate(dashboard.todayWib);
 
 	return {
 		...dashboard,
+		activePenaltyCount,
 		todayCloseLabel: todayHours.closeTime
 			? `Batas terima ${todayHours.closeTime} WIB`
 			: 'Loket tutup hari ini'
@@ -41,6 +47,21 @@ export const actions: Actions = {
 			reminderSent: true as const,
 			requestCode: result.requestCode,
 			maskedEmail: result.maskedEmail
+		};
+	},
+
+	runOverdueSweep: async ({ locals }) => {
+		if (!locals.picUser) {
+			return fail(401, { errorMessage: 'Sesi PIC tidak valid.' });
+		}
+
+		const sweepSummary = await runOverdueSweep({
+			triggeredBy: locals.picUser.name
+		});
+
+		return {
+			sweepCompleted: true as const,
+			sweepSummary
 		};
 	}
 };

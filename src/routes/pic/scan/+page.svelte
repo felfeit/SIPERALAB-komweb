@@ -3,14 +3,14 @@
 	import { refreshAll } from '$app/navigation';
 	import { onDestroy } from 'svelte';
 	import {
-		AlertTriangle,
+		TriangleAlert,
 		Camera,
 		CameraOff,
 		Check,
-		CheckCircle2,
+		CircleCheck,
 		Download,
 		FileCheck,
-		Loader2,
+		LoaderCircle,
 		QrCode,
 		RefreshCw
 	} from 'lucide-svelte';
@@ -234,7 +234,7 @@
 	<title>Scan QR & BAST — SiPeraLab PIC</title>
 </svelte:head>
 
-<div class="mx-auto max-w-[1200px]">
+<div class="mx-auto max-w-300">
 	<!-- Page Header + Auto-Detected Mode Pill -->
 	<header>
 		<h1 class="text-2xl font-bold text-ink sm:text-3xl">
@@ -272,7 +272,7 @@
 
 			<!-- Camera Viewport (#1E222B with orange corner viewfinder brackets) -->
 			<div
-				class="relative mt-4 flex min-h-[250px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-slate-dark text-white"
+				class="relative mt-4 flex min-h-62.5 flex-col items-center justify-center overflow-hidden rounded-2xl bg-slate-dark text-white"
 			>
 				<div id="siperalab-qr-reader" class="w-full"></div>
 
@@ -340,7 +340,7 @@
 						class="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-60"
 					>
 						{#if cameraStarting}
-							<Loader2 size={15} strokeWidth={1.75} class="animate-spin" />
+							<LoaderCircle size={15} strokeWidth={1.75} class="animate-spin" />
 							<span>Membuka...</span>
 						{:else}
 							<Camera size={15} strokeWidth={1.75} />
@@ -392,7 +392,7 @@
 						class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-dark px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-elevated disabled:opacity-60"
 					>
 						{#if verifying}
-							<Loader2 size={14} strokeWidth={1.75} class="animate-spin" />
+							<LoaderCircle size={14} strokeWidth={1.75} class="animate-spin" />
 							<span>Cek...</span>
 						{:else}
 							<span>Verifikasi Token</span>
@@ -472,7 +472,14 @@
 						<div
 							class="mx-auto mt-4 max-w-md rounded-xl border border-status-danger-text/25 bg-status-danger-bg px-4 py-3 text-xs font-semibold text-status-danger-text"
 						>
-							Pengembalian tercatat terlambat {form.daysLate} hari dari batas jatuh tempo efektif.
+							<p>
+								Pengembalian tercatat terlambat {form.daysLate} hari dari batas jatuh tempo efektif.
+							</p>
+							{#if form.penaltyApplied && form.penaltyBlockedUntilDisplay}
+								<p class="mt-1 font-bold">
+									Penalti 14 hari kerja otomatis diterapkan hingga {form.penaltyBlockedUntilDisplay}.
+								</p>
+							{/if}
 						</div>
 					{/if}
 
@@ -509,7 +516,7 @@
 					<div
 						class="flex items-center gap-2.5 rounded-xl bg-status-info-bg px-4 py-3 text-xs font-semibold text-status-info-text"
 					>
-						<CheckCircle2 size={16} strokeWidth={1.75} />
+						<CircleCheck size={16} strokeWidth={1.75} />
 						<span>
 							Transaksi #{readOnlyReturnedLoan.requestCode} telah selesai dikembalikan.
 						</span>
@@ -561,7 +568,7 @@
 							: 'bg-status-info-bg text-status-info-text'
 					]}
 				>
-					<CheckCircle2 size={16} strokeWidth={1.75} class="shrink-0" />
+					<CircleCheck size={16} strokeWidth={1.75} class="shrink-0" />
 					<span class="tabular-nums">
 						Tiket QR Valid — #{verifiedLoan.requestCode} (Mode:
 						{detectedAction === 'CHECKOUT' ? 'Pengambilan Unit' : 'Pengembalian Unit'})
@@ -573,7 +580,7 @@
 						class="mt-4 flex items-center gap-2 rounded-xl bg-status-danger-bg px-4 py-3 text-xs font-semibold text-status-danger-text"
 						role="alert"
 					>
-						<AlertTriangle size={16} strokeWidth={1.75} class="shrink-0" />
+						<TriangleAlert size={16} strokeWidth={1.75} class="shrink-0" />
 						<span>{scanError}</span>
 					</div>
 				{/if}
@@ -720,7 +727,7 @@
 						class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
 					>
 						{#if confirming}
-							<Loader2 size={16} strokeWidth={1.75} class="animate-spin" />
+							<LoaderCircle size={16} strokeWidth={1.75} class="animate-spin" />
 							<span>Menyimpan BAST & Memperbarui Stok...</span>
 						{:else}
 							<FileCheck size={17} strokeWidth={1.75} />
@@ -734,13 +741,13 @@
 				</form>
 			{:else}
 				<!-- Empty State waiting for scan -->
-				<div class="flex min-h-[380px] flex-col items-center justify-center px-6 text-center">
+				<div class="flex min-h-95 flex-col items-center justify-center px-6 text-center">
 					{#if scanError}
 						<div
 							class="mb-5 flex max-w-md items-start gap-2.5 rounded-xl border border-status-danger-text/25 bg-status-danger-bg px-4 py-3 text-left text-xs font-medium text-status-danger-text"
 							role="alert"
 						>
-							<AlertTriangle size={16} strokeWidth={1.75} class="mt-0.5 shrink-0" />
+							<TriangleAlert size={16} strokeWidth={1.75} class="mt-0.5 shrink-0" />
 							<span>{scanError}</span>
 						</div>
 					{/if}

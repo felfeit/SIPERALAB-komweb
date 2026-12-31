@@ -14,7 +14,8 @@ import { getEquipmentAvailabilityForRange } from '#lib/server/services/availabil
 import {
 	approveLoanRequest,
 	buildWhatsAppDeepLink,
-	rejectLoanRequest
+	rejectLoanRequest,
+	sendBorrowerManualReminder
 } from '#lib/server/services/pic-triage.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -287,6 +288,35 @@ export const actions: Actions = {
 			requestCode: result.requestCode,
 			maskedEmail: result.maskedEmail,
 			emailSent: result.emailSent
+		};
+	},
+
+	sendReminder: async ({ request, locals }) => {
+		if (!locals.picUser) {
+			return fail(401, { errorMessage: 'Sesi PIC tidak valid.' });
+		}
+
+		const formData = await request.formData();
+		const rawId = formData.get('requestId');
+		const requestId = typeof rawId === 'string' ? rawId : '';
+
+		const result = await sendBorrowerManualReminder({
+			requestId,
+			picUser: locals.picUser
+		});
+
+		if (!result.ok) {
+			return fail(result.status, {
+				action: 'remind' as const,
+				errorMessage: result.message
+			});
+		}
+
+		return {
+			action: 'remind' as const,
+			success: true as const,
+			requestCode: result.requestCode,
+			maskedEmail: result.maskedEmail
 		};
 	}
 };

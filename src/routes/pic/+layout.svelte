@@ -13,6 +13,7 @@
 		QrCode,
 		Repeat,
 		Search,
+		ShieldAlert,
 		X
 	} from 'lucide-svelte';
 	import BrandLogo from '#lib/components/BrandLogo.svelte';
@@ -53,6 +54,7 @@
 		pathname === '/pic/requests' && (currentTab === 'borrowed' || currentTab === 'overdue')
 	);
 	const isInventoryActive = $derived(pathname === '/pic/inventory');
+	const isPenaltiesActive = $derived(pathname.startsWith('/pic/penalties'));
 	const isAuditActive = $derived(pathname.startsWith('/pic/audit'));
 </script>
 
@@ -162,6 +164,32 @@
 							/>
 							<span>Inventaris Lab</span>
 						</span>
+					</a>
+
+					<a
+						href={resolve('/pic/penalties')}
+						class={[
+							'flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+							isPenaltiesActive
+								? 'border border-brand/25 bg-brand-soft font-semibold text-ink'
+								: 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+						]}
+					>
+						<span class="flex items-center gap-3">
+							<ShieldAlert
+								size={18}
+								strokeWidth={1.75}
+								class={isPenaltiesActive ? 'text-brand' : 'text-ink-muted'}
+							/>
+							<span>Penalti Aktif</span>
+						</span>
+						{#if data.sidebarCounts.activePenaltyCount > 0}
+							<span
+								class="rounded-full bg-status-danger-bg px-2 py-0.5 text-xs font-bold text-status-danger-text tabular-nums"
+							>
+								{data.sidebarCounts.activePenaltyCount}
+							</span>
+						{/if}
 					</a>
 
 					<a
@@ -289,6 +317,31 @@
 							>
 								<Box size={18} strokeWidth={1.75} />
 								<span>Inventaris Lab</span>
+							</a>
+							<a
+								href={resolve('/pic/penalties')}
+								onclick={() => (mobileSidebarOpen = false)}
+								class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted"
+							>
+								<span class="flex items-center gap-3">
+									<ShieldAlert size={18} strokeWidth={1.75} />
+									<span>Penalti Aktif</span>
+								</span>
+								{#if data.sidebarCounts.activePenaltyCount > 0}
+									<span
+										class="rounded-full bg-status-danger-bg px-2 py-0.5 text-xs font-bold text-status-danger-text tabular-nums"
+									>
+										{data.sidebarCounts.activePenaltyCount}
+									</span>
+								{/if}
+							</a>
+							<a
+								href={resolve('/pic/audit')}
+								onclick={() => (mobileSidebarOpen = false)}
+								class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted"
+							>
+								<History size={18} strokeWidth={1.75} />
+								<span>Riwayat & Audit</span>
 							</a>
 						</nav>
 					</div>

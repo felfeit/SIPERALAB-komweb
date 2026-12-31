@@ -131,6 +131,8 @@ export const actions: Actions = {
 			bastPdfUrl: result.bastPdfUrl,
 			wasLate: result.wasLate,
 			daysLate: result.daysLate,
+			penaltyApplied: result.penaltyApplied,
+			penaltyBlockedUntilDisplay: result.penaltyBlockedUntilDisplay,
 			emailSent: result.emailSent
 		};
 	}

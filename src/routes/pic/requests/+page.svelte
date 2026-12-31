@@ -8,6 +8,7 @@
 		Ban,
 		CircleCheck,
 		LoaderCircle,
+		Mail,
 		MessageCircle,
 		PackageCheck,
 		Search,
@@ -31,7 +32,7 @@
 	let selectedCategory = $state('');
 	let showRejectForm = $state(false);
 	let rejectionReason = $state('');
-	let processingAction = $state<'approve' | 'reject' | null>(null);
+	let processingAction = $state<'approve' | 'reject' | 'remind' | null>(null);
 
 	$effect(() => {
 		searchQuery = data.filters.q;
@@ -121,6 +122,9 @@
 				{#if form.action === 'approve'}
 					Permohonan <strong>#{form.requestCode}</strong> berhasil disetujui dan Tiket QR telah
 					dikirim ke <strong>{form.maskedEmail}</strong>.
+				{:else if form.action === 'remind'}
+					Email pengingat untuk <strong>#{form.requestCode}</strong> berhasil dikirim ke
+					<strong>{form.maskedEmail}</strong> dan tercatat di log notifikasi.
 				{:else}
 					Permohonan <strong>#{form.requestCode}</strong> telah ditolak dan notifikasi alasan
 					dikirim ke <strong>{form.maskedEmail}</strong>.
@@ -577,6 +581,41 @@
 								<span>Menyetujui...</span>
 							{:else}
 								<span>Setujui & Terbitkan Tiket QR</span>
+							{/if}
+						</button>
+					</form>
+				</div>
+			{:else if data.inspectedDetail.status === 'BORROWED' || data.inspectedDetail.status === 'OVERDUE'}
+				<div
+					class="flex items-center justify-between gap-3 border-t border-border-subtle bg-surface px-6 py-4"
+				>
+					<form
+						method="POST"
+						action="?/sendReminder"
+						{@attach enhance(() => {
+							processingAction = 'remind';
+							return async ({ result, update }) => {
+								processingAction = null;
+								await update();
+								if (result.type === 'success') {
+									await refreshAll();
+								}
+							};
+						})}
+						class="w-full"
+					>
+						<input type="hidden" name="requestId" value={data.inspectedDetail.id} />
+						<button
+							type="submit"
+							disabled={processingAction !== null}
+							class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-dark px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-elevated disabled:opacity-50"
+						>
+							{#if processingAction === 'remind'}
+								<LoaderCircle size={14} strokeWidth={1.75} class="animate-spin" />
+								<span>Mengirim Pengingat...</span>
+							{:else}
+								<Mail size={14} strokeWidth={1.75} />
+								<span>Kirim Email Pengingat Pengembalian</span>
 							{/if}
 						</button>
 					</form>

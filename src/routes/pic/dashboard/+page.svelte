@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
 		CircleAlert,
@@ -9,7 +10,9 @@
 		LoaderCircle,
 		Mail,
 		MessageCircle,
-		QrCode
+		QrCode,
+		RefreshCw,
+		ShieldAlert
 	} from 'lucide-svelte';
 	import { formatIndonesianDate } from '#lib/domain/calendar.ts';
 	import { BORROWER_ROLE_LABELS, formatWibShortStamp } from '#lib/domain/loan.ts';
@@ -18,6 +21,7 @@
 	let { data, form }: PageProps = $props();
 
 	let sendingReminderId = $state<string | null>(null);
+	let runningSweep = $state(false);
 </script>
 
 <svelte:head>
@@ -28,15 +32,59 @@
 	<!-- Header Row -->
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<h1 class="text-2xl font-bold text-ink sm:text-3xl">Dashboard Operasional</h1>
-		<div
-			class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink"
-		>
-			<Calendar size={14} strokeWidth={1.75} class="text-ink-muted" />
-			<span>{formatIndonesianDate(data.todayWib, { includeDayName: true })}</span>
+		<div class="flex flex-wrap items-center gap-2.5">
+			<form
+				method="POST"
+				action="?/runOverdueSweep"
+				{@attach enhance(() => {
+					runningSweep = true;
+					return async ({ update }) => {
+						runningSweep = false;
+						await update();
+						await refreshAll();
+					};
+				})}
+			>
+				<button
+					type="submit"
+					disabled={runningSweep}
+					class="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3.5 py-2 text-xs font-semibold text-ink-muted transition-colors hover:border-brand hover:text-brand disabled:opacity-60"
+				>
+					<RefreshCw
+						size={13}
+						strokeWidth={1.75}
+						class={runningSweep ? 'animate-spin text-brand' : ''}
+					/>
+					<span>{runningSweep ? 'Memeriksa...' : 'Jalankan Pengecekan Jatuh Tempo'}</span>
+				</button>
+			</form>
+
+			<div
+				class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink"
+			>
+				<Calendar size={14} strokeWidth={1.75} class="text-ink-muted" />
+				<span>{formatIndonesianDate(data.todayWib, { includeDayName: true })}</span>
+			</div>
 		</div>
 	</div>
 
-	{#if form && 'reminderSent' in form && form.reminderSent}
+	{#if form && 'sweepCompleted' in form && form.sweepCompleted}
+		<div
+			class="mt-5 flex items-start gap-2.5 rounded-2xl border border-status-success-text/20 bg-status-success-bg px-4 py-3 text-sm font-medium text-status-success-text"
+			role="status"
+		>
+			<CircleCheck size={18} strokeWidth={1.75} class="mt-0.5 shrink-0" />
+			<span>
+				Pengecekan jatuh tempo selesai ({form.sweepSummary.executedAtWib}):
+				<strong class="tabular-nums">{form.sweepSummary.transitionedToOverdue}</strong> ditandai
+				terlambat,
+				<strong class="tabular-nums">{form.sweepSummary.remindersSent}</strong> email pengingat
+				dikirim,
+				<strong class="tabular-nums">{form.sweepSummary.remindersSkippedDuplicate}</strong> dilewati (sudah
+				terkirim hari ini).
+			</span>
+		</div>
+	{:else if form && 'reminderSent' in form && form.reminderSent}
 		<div
 			class="mt-5 flex items-center gap-2.5 rounded-2xl border border-status-success-text/20 bg-status-success-bg px-4 py-3 text-sm font-medium text-status-success-text"
 			role="status"
@@ -313,6 +361,31 @@
 						{data.kpis.tomorrowReturnsCount} pengembalian terjadwal
 					</span>
 				</div>
+
+				<!-- Active Penalties Summary Link -->
+				<a
+					href={resolve('/pic/penalties')}
+					class="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface p-3.5 text-xs transition-colors hover:border-brand"
+				>
+					<span class="flex items-center gap-2 text-ink-muted">
+						<ShieldAlert
+							size={14}
+							strokeWidth={1.75}
+							class={data.activePenaltyCount > 0 ? 'text-status-danger-text' : 'text-ink-muted'}
+						/>
+						<span class="font-medium text-ink">Penalti Peminjam Aktif (14 Hari Kerja)</span>
+					</span>
+					<span
+						class={[
+							'rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums',
+							data.activePenaltyCount > 0
+								? 'bg-status-danger-bg text-status-danger-text'
+								: 'bg-surface-muted text-ink-muted'
+						]}
+					>
+						{data.activePenaltyCount} Aktif
+					</span>
+				</a>
 			</div>
 
 			<!-- Dark Pill CTA to /pic/scan -->
