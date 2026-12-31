@@ -1,10 +1,13 @@
-import { drizzle } from 'drizzle-orm/neon-http';
-import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
 import * as schema from './schema';
 import { DATABASE_URL } from '$app/env/private';
 
-if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
+if (!DATABASE_URL) {
+	throw new Error('DATABASE_URL is not set');
+}
 
-const client = neon(DATABASE_URL);
+const client = postgres(DATABASE_URL);
 
 export const db = drizzle(client, { schema });
+export type Database = typeof db;

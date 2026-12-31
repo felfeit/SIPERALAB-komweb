@@ -16,8 +16,9 @@ SIPERALAB is a Laboratory Equipment Borrowing System for Informatics Engineering
 
 1. Check `docs/prd/` for product rules and permanent requirement IDs (`FR-n`, `NFR-n`).
 2. Check `docs/trd/` for technical contracts, database tables, and API interfaces.
-3. Do not invent business rules that conflict with the PRDs.
-4. Never mark a test or verification item as complete before you run it.
+3. Follow `docs/design/DESIGN.md` and the corresponding screen mockup in `docs/design/screens/` for all UI implementations.
+4. Do not invent business rules that conflict with the PRDs.
+5. Never mark a test or verification item as complete before you run it.
 
 ## 4. Tech Stack Rules
 
@@ -42,3 +43,9 @@ SIPERALAB is a Laboratory Equipment Borrowing System for Informatics Engineering
 - **State Machine Integrity:** Enforce valid state transitions defined in `docs/architecture.md`. Return HTTP `409` on invalid transitions.
 - **Privacy:** Never return borrower personal data (NIM, NIP, email, WhatsApp number) on public catalog or calendar endpoints.
 - **Security:** Never place raw request codes (such as `REQ-2025-0412`) inside QR codes without HMAC-SHA256 signatures.
+
+## Zero-Warning & Modern API Gate
+
+- Never use deprecated Svelte 4, SvelteKit, Tailwind, or library syntax/APIs (e.g., use Svelte 5 runes `$props()`, `$state()`, `$derived()`, `$effect()`, `{@render children()}`, `{@attach enhance(...)}`, `resolve()` from `$app/paths`, and standard `onclick` attributes instead of `export let`, `$:`, `<slot>`, `{@const}`, `use:enhance`, or `on:click`).
+- Before finishing any task, inspect the full output of `npm run check`, `npm run lint`, and `npm run build` (including Vite/Svelte compiler warnings, a11y warnings, and deprecation notices).
+- Fix all warnings and deprecations immediately without suppressing them with `// @ts-ignore`, `eslint-disable`, or `svelte-ignore` unless strictly unavoidable and documented.
