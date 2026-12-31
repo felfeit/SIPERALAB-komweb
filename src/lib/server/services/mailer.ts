@@ -288,3 +288,194 @@ export async function sendCancellationConfirmationEmail(
 		text
 	});
 }
+
+export interface ApprovalQrEmailParams {
+	to: string;
+	borrowerName: string;
+	requestCode: string;
+	equipmentName: string;
+	quantity: number;
+	pickupDisplay: string;
+	effectiveDueDisplay: string;
+	storageLocation: string;
+	approverName: string;
+	statusMagicToken: string;
+}
+
+/**
+ * Send approval confirmation email with direct Magic Link to open the signed Digital QR Ticket.
+ */
+export async function sendApprovalWithQrEmail(params: ApprovalQrEmailParams): Promise<void> {
+	const baseUrl = PUBLIC_APP_URL.replace(/\/+$/, '');
+	const ticketUrl = `${baseUrl}/requests/verify?token=${encodeURIComponent(params.statusMagicToken)}`;
+
+	const html = renderEmailShell({
+		preheader: `Permohonan #${params.requestCode} disetujui! Tiket QR pengambilan Anda sudah siap.`,
+		title: `Permohonan #${params.requestCode} Disetujui`,
+		bodyHtml: `
+			<p style="margin:0 0 14px;">Halo <strong>${escapeHtml(params.borrowerName)}</strong>,</p>
+			<p style="margin:0 0 16px;">
+				Kabar baik! Permohonan peminjaman Anda telah disetujui oleh <strong>${escapeHtml(params.approverName)}</strong>.
+				Tiket QR bertanda tangan digital kini sudah aktif untuk pengambilan perangkat di loket laboratorium.
+			</p>
+			<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F4F5F7;border:1px solid #E5E7EB;border-radius:12px;padding:14px 16px;font-size:13px;">
+				<tr><td style="padding:4px 0;color:#6B7280;">Kode Transaksi</td><td style="padding:4px 0;font-weight:700;text-align:right;">#${escapeHtml(params.requestCode)}</td></tr>
+				<tr><td style="padding:4px 0;color:#6B7280;">Peralatan</td><td style="padding:4px 0;font-weight:600;text-align:right;">${escapeHtml(params.equipmentName)} (${params.quantity} unit)</td></tr>
+				<tr><td style="padding:4px 0;color:#6B7280;">Jadwal Ambil</td><td style="padding:4px 0;font-weight:600;text-align:right;">${escapeHtml(params.pickupDisplay)}</td></tr>
+				<tr><td style="padding:4px 0;color:#6B7280;">Lokasi Loket</td><td style="padding:4px 0;font-weight:600;text-align:right;">${escapeHtml(params.storageLocation)}</td></tr>
+				<tr><td style="padding:4px 0;color:#6B7280;">Jatuh Tempo Efektif</td><td style="padding:4px 0;font-weight:700;text-align:right;color:#D95D14;">${escapeHtml(params.effectiveDueDisplay)}</td></tr>
+			</table>
+		`,
+		ctaLabel: 'Buka Tiket QR Pengambilan',
+		ctaUrl: ticketUrl,
+		footerNote:
+			'Tunjukkan Tiket QR dari tautan di atas kepada petugas PIC saat pengambilan unit untuk inspeksi fisik dan penerbitan BAST.'
+	});
+
+	const text = [
+		`Halo ${params.borrowerName},`,
+		'',
+		`Permohonan peminjaman #${params.requestCode} telah DISETUJUI oleh ${params.approverName}.`,
+		`- Peralatan: ${params.equipmentName} (${params.quantity} unit)`,
+		`- Jadwal Ambil: ${params.pickupDisplay}`,
+		`- Lokasi: ${params.storageLocation}`,
+		`- Jatuh Tempo Efektif: ${params.effectiveDueDisplay}`,
+		'',
+		'Buka Tiket QR Pengambilan Anda melalui tautan berikut:',
+		ticketUrl
+	].join('\n');
+
+	await getTransporter().sendMail({
+		from: SMTP_FROM,
+		to: params.to,
+		subject: `[SiPeraLab] Disetujui! Tiket QR Pengambilan #${params.requestCode}`,
+		html,
+		text
+	});
+}
+
+export interface RejectionEmailParams {
+	to: string;
+	borrowerName: string;
+	requestCode: string;
+	equipmentName: string;
+	quantity: number;
+	rejectionReason: string;
+	picName: string;
+}
+
+/**
+ * Send rejection notification email containing the PIC's reason.
+ */
+export async function sendRejectionNotificationEmail(params: RejectionEmailParams): Promise<void> {
+	const baseUrl = PUBLIC_APP_URL.replace(/\/+$/, '');
+	const catalogUrl = `${baseUrl}/equipment`;
+
+	const html = renderEmailShell({
+		preheader: `Permohonan #${params.requestCode} belum dapat disetujui oleh PIC Laboratorium.`,
+		title: `Permohonan #${params.requestCode} Ditolak`,
+		bodyHtml: `
+			<p style="margin:0 0 14px;">Halo <strong>${escapeHtml(params.borrowerName)}</strong>,</p>
+			<p style="margin:0 0 16px;">
+				Mohon maaf, permohonan peminjaman Anda untuk <strong>${escapeHtml(params.equipmentName)} (${params.quantity} unit)</strong>
+				belum dapat disetujui oleh <strong>${escapeHtml(params.picName)}</strong>.
+			</p>
+			<div style="background-color:#FEE2E2;border:1px solid #FCA5A5;border-radius:12px;padding:14px 16px;font-size:13px;color:#991B1B;">
+				<div style="font-weight:700;margin-bottom:4px;">Alasan Penolakan PIC:</div>
+				<div>${escapeHtml(params.rejectionReason)}</div>
+			</div>
+			<p style="margin:16px 0 0;">
+				Anda dapat memilih jadwal atau perangkat alternatif yang tersedia pada katalog peralatan SiPeraLab.
+			</p>
+		`,
+		ctaLabel: 'Cari Peralatan Lain di Katalog',
+		ctaUrl: catalogUrl,
+		footerNote:
+			'Jika membutuhkan klarifikasi lebih lanjut mengenai penolakan ini, silakan hubungi loket Laboratorium Informatika.'
+	});
+
+	const text = [
+		`Halo ${params.borrowerName},`,
+		'',
+		`Mohon maaf, permohonan peminjaman #${params.requestCode} (${params.equipmentName}, ${params.quantity} unit) ditolak oleh ${params.picName}.`,
+		`Alasan penolakan: ${params.rejectionReason}`,
+		'',
+		`Cari peralatan lain: ${catalogUrl}`
+	].join('\n');
+
+	await getTransporter().sendMail({
+		from: SMTP_FROM,
+		to: params.to,
+		subject: `[SiPeraLab] Permohonan Peminjaman #${params.requestCode} Ditolak`,
+		html,
+		text
+	});
+}
+
+export interface ManualReminderEmailParams {
+	to: string;
+	borrowerName: string;
+	requestCode: string;
+	equipmentName: string;
+	quantity: number;
+	effectiveDueDisplay: string;
+	isOverdue: boolean;
+	picName: string;
+}
+
+/**
+ * Send manual PIC due-today or overdue reminder email to the borrower (PRD-03 FR-5).
+ */
+export async function sendManualReminderEmail(params: ManualReminderEmailParams): Promise<void> {
+	const baseUrl = PUBLIC_APP_URL.replace(/\/+$/, '');
+	const lookupUrl = `${baseUrl}/requests/lookup`;
+
+	const title = params.isOverdue
+		? `Peringatan Keterlambatan #${params.requestCode}`
+		: `Pengingat Jatuh Tempo Hari Ini #${params.requestCode}`;
+
+	const html = renderEmailShell({
+		preheader: params.isOverdue
+			? `Pengembalian ${params.equipmentName} telah melewati batas jatuh tempo.`
+			: `Pengembalian ${params.equipmentName} jatuh tempo hari ini.`,
+		title,
+		bodyHtml: `
+			<p style="margin:0 0 14px;">Halo <strong>${escapeHtml(params.borrowerName)}</strong>,</p>
+			<p style="margin:0 0 16px;">
+				${
+					params.isOverdue
+						? `Peminjaman perangkat <strong>${escapeHtml(params.equipmentName)} (${params.quantity} unit)</strong> telah melewati batas jatuh tempo efektif (<strong>${escapeHtml(params.effectiveDueDisplay)}</strong>). Mohon segera mengembalikan perangkat ke loket laboratorium untuk menghindari perpanjangan sanksi.`
+						: `Mengingatkan bahwa peminjaman perangkat <strong>${escapeHtml(params.equipmentName)} (${params.quantity} unit)</strong> jatuh tempo pada <strong>${escapeHtml(params.effectiveDueDisplay)}</strong>. Harap kembalikan unit beserta seluruh aksesorinya sebelum loket tutup.`
+				}
+			</p>
+			<p style="margin:0;font-size:13px;color:#6B7280;">
+				Pengingat dikirim oleh PIC: <strong>${escapeHtml(params.picName)}</strong>
+			</p>
+		`,
+		ctaLabel: 'Lihat Status Peminjaman',
+		ctaUrl: lookupUrl,
+		footerNote:
+			'Keterlambatan pengembalian melewati batas jatuh tempo dikenakan sanksi penangguhan 14 hari kerja sesuai regulasi laboratorium.'
+	});
+
+	const text = [
+		`Halo ${params.borrowerName},`,
+		'',
+		params.isOverdue
+			? `PERINGATAN KETERLAMBATAN: Peminjaman #${params.requestCode} (${params.equipmentName}, ${params.quantity} unit) melewati jatuh tempo ${params.effectiveDueDisplay}. Segera kembalikan ke loket lab.`
+			: `PENGINGAT JATUH TEMPO: Peminjaman #${params.requestCode} (${params.equipmentName}, ${params.quantity} unit) jatuh tempo pada ${params.effectiveDueDisplay}.`,
+		'',
+		`Dikirim oleh PIC: ${params.picName}`,
+		`Cek status: ${lookupUrl}`
+	].join('\n');
+
+	await getTransporter().sendMail({
+		from: SMTP_FROM,
+		to: params.to,
+		subject: params.isOverdue
+			? `[SiPeraLab] Peringatan Terlambat Pengembalian #${params.requestCode}`
+			: `[SiPeraLab] Pengingat Jatuh Tempo Hari Ini #${params.requestCode}`,
+		html,
+		text
+	});
+}
