@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { canBorrowerCancelStatus } from '#lib/domain/loan.ts';
 import { db } from '#lib/server/db/index.ts';
 import { loanRequests } from '#lib/server/db/schema.ts';
+import { getBastPdfPath } from '#lib/server/services/handover.ts';
 import {
 	cancelLoanRequestByBorrower,
 	issueStatusLookupMagicLinks
@@ -112,7 +113,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 			cancelledAt: loan.cancelledAt?.toISOString() ?? null,
 			canCancel: canBorrowerCancelStatus(loan.status),
 			hasBast,
-			bastPdfUrl: hasBast ? `/api/v1/bast/${encodeURIComponent(loan.requestCode)}` : null,
+			bastPdfUrl: hasBast ? getBastPdfPath(loan.requestCode) : null,
 			equipment: {
 				slug: loan.equipment.slug,
 				sku: loan.equipment.sku,

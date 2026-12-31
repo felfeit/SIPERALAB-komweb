@@ -27,8 +27,6 @@
 	const currentTab = $derived(page.url.searchParams.get('tab') ?? '');
 
 	const picBase = resolve('/pic/dashboard').replace(/\/dashboard$/, '');
-	const scanHref = `${picBase}/scan`;
-	const auditHref = `${picBase}/audit`;
 	const logoutAction = `${picBase}/logout`;
 
 	function handleGlobalSearch(event: SubmitEvent) {
@@ -166,9 +164,8 @@
 						</span>
 					</a>
 
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- Phase 4 route built from picBase -->
 					<a
-						href={auditHref}
+						href={resolve('/pic/audit')}
 						class={[
 							'flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
 							isAuditActive
@@ -185,7 +182,6 @@
 							<span>Riwayat & Audit</span>
 						</span>
 					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</nav>
 			</div>
 
@@ -356,7 +352,7 @@
 					</a>
 
 					<a
-						href={scanHref}
+						href={resolve('/pic/scan')}
 						class="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-hover sm:px-5 sm:text-sm"
 					>
 						<QrCode size={16} strokeWidth={1.75} />

@@ -18,9 +18,6 @@
 	let { data, form }: PageProps = $props();
 
 	let sendingReminderId = $state<string | null>(null);
-
-	const picBase = resolve('/pic/dashboard').replace(/\/dashboard$/, '');
-	const scanHref = `${picBase}/scan`;
 </script>
 
 <svelte:head>
@@ -319,15 +316,13 @@
 			</div>
 
 			<!-- Dark Pill CTA to /pic/scan -->
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- Phase 4 route built from picBase -->
 			<a
-				href={scanHref}
+				href={resolve('/pic/scan')}
 				class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-dark px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-slate-elevated"
 			>
 				<QrCode size={15} strokeWidth={1.75} />
 				<span>Konfirmasi Serah-Terima & Catat Kondisi Fisik</span>
 			</a>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</section>
 	</div>
 </div>

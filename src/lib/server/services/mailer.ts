@@ -479,3 +479,94 @@ export async function sendManualReminderEmail(params: ManualReminderEmailParams)
 		text
 	});
 }
+
+export interface HandoverConfirmationEmailParams {
+	to: string;
+	borrowerName: string;
+	requestCode: string;
+	equipmentName: string;
+	quantity: number;
+	picName: string;
+	conditionLabel: string;
+	checkedSummary: string;
+	effectiveDueDisplay: string;
+	bastPath: string;
+	action: 'CHECKOUT' | 'CHECKIN';
+	wasLate?: boolean;
+}
+
+/**
+ * Send Indonesian handover (checkout) or return (checkin) confirmation email with BAST PDF notice.
+ */
+export async function sendHandoverConfirmationEmail(
+	params: HandoverConfirmationEmailParams
+): Promise<void> {
+	const baseUrl = PUBLIC_APP_URL.replace(/\/+$/, '');
+	const statusUrl = `${baseUrl}/requests/${encodeURIComponent(params.requestCode)}`;
+	const isCheckout = params.action === 'CHECKOUT';
+
+	const title = isCheckout
+		? `Serah-Terima Pengambilan Selesai #${params.requestCode}`
+		: `Pengembalian Unit Diterima #${params.requestCode}`;
+
+	const intro = isCheckout
+		? `Serah-terima fisik perangkat <strong>${escapeHtml(params.equipmentName)} (${params.quantity} unit)</strong> telah dikonfirmasi oleh PIC <strong>${escapeHtml(params.picName)}</strong>. Harap menjaga keutuhan unit dan mengembalikannya sebelum batas jatuh tempo efektif.`
+		: `Pengembalian perangkat <strong>${escapeHtml(params.equipmentName)} (${params.quantity} unit)</strong> telah diperiksa dan diterima oleh PIC <strong>${escapeHtml(params.picName)}</strong>. Terima kasih telah menggunakan layanan SiPeraLab.`;
+
+	const lateNotice =
+		!isCheckout && params.wasLate
+			? `<div style="margin:14px 0 0;background-color:#FEE2E2;border:1px solid #FCA5A5;border-radius:12px;padding:12px 14px;font-size:13px;color:#991B1B;">
+					<strong>Catatan Keterlambatan:</strong> Pengembalian tercatat melewati batas jatuh tempo efektif. Sesuai regulasi lab, penangguhan 14 hari kerja dapat berlaku.
+				</div>`
+			: '';
+
+	const html = renderEmailShell({
+		preheader: isCheckout
+			? `BAST pengambilan #${params.requestCode} telah diterbitkan.`
+			: `BAST pengembalian #${params.requestCode} telah diterbitkan.`,
+		title,
+		bodyHtml: `
+			<p style="margin:0 0 14px;">Halo <strong>${escapeHtml(params.borrowerName)}</strong>,</p>
+			<p style="margin:0 0 16px;">${intro}</p>
+			<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F4F5F7;border:1px solid #E5E7EB;border-radius:12px;padding:14px 16px;font-size:13px;">
+				<tr><td style="padding:4px 0;color:#6B7280;">Kode Transaksi</td><td style="padding:4px 0;font-weight:700;text-align:right;">#${escapeHtml(params.requestCode)}</td></tr>
+				<tr><td style="padding:4px 0;color:#6B7280;">Kondisi Fisik</td><td style="padding:4px 0;font-weight:600;text-align:right;">${escapeHtml(params.conditionLabel)}</td></tr>
+				<tr><td style="padding:4px 0;color:#6B7280;">Checklist Kelengkapan</td><td style="padding:4px 0;font-weight:600;text-align:right;">${escapeHtml(params.checkedSummary)}</td></tr>
+				<tr><td style="padding:4px 0;color:#6B7280;">${isCheckout ? 'Batas Pengembalian' : 'Petugas Inspeksi'}</td><td style="padding:4px 0;font-weight:600;text-align:right;${isCheckout ? 'color:#D95D14;' : ''}">${escapeHtml(isCheckout ? params.effectiveDueDisplay : params.picName)}</td></tr>
+			</table>
+			${lateNotice}
+		`,
+		ctaLabel: 'Lihat Status & Unduh BAST PDF',
+		ctaUrl: statusUrl,
+		footerNote:
+			'Dokumen Berita Acara Serah-Terima (BAST) PDF resmi kini aktif dan dapat diunduh melalui halaman status transaksi Anda.'
+	});
+
+	const text = [
+		`Halo ${params.borrowerName},`,
+		'',
+		isCheckout
+			? `Serah-terima pengambilan #${params.requestCode} (${params.equipmentName}, ${params.quantity} unit) selesai diperiksa oleh ${params.picName}.`
+			: `Pengembalian #${params.requestCode} (${params.equipmentName}, ${params.quantity} unit) telah diterima oleh ${params.picName}.`,
+		`- Kondisi Fisik: ${params.conditionLabel}`,
+		`- Checklist Kelengkapan: ${params.checkedSummary}`,
+		isCheckout ? `- Batas Pengembalian Efektif: ${params.effectiveDueDisplay}` : '',
+		!isCheckout && params.wasLate
+			? '- Catatan: Pengembalian melewati batas jatuh tempo efektif.'
+			: '',
+		'',
+		`Lihat status & unduh BAST PDF: ${statusUrl}`
+	]
+		.filter(Boolean)
+		.join('\n');
+
+	await getTransporter().sendMail({
+		from: SMTP_FROM,
+		to: params.to,
+		subject: isCheckout
+			? `[SiPeraLab] BAST Pengambilan Unit #${params.requestCode}`
+			: `[SiPeraLab] BAST Pengembalian Unit #${params.requestCode}`,
+		html,
+		text
+	});
+}
