@@ -464,6 +464,30 @@ export async function createBorrowingRequest(rawInput: unknown): Promise<CreateB
 			};
 		}
 
+		// Also block if borrower still holds an unreturned OVERDUE loan (PRD-05 Constraint C2)
+		const [unreturnedOverdue] = await tx
+			.select({ requestCode: loanRequests.requestCode })
+			.from(loanRequests)
+			.where(
+				and(
+					eq(loanRequests.status, 'OVERDUE'),
+					or(
+						eq(loanRequests.borrowerIdNumber, normalizedId),
+						eq(loanRequests.borrowerEmail, normalizedEmail)
+					)
+				)
+			)
+			.limit(1);
+
+		if (unreturnedOverdue) {
+			return {
+				ok: false as const,
+				status: 403 as const,
+				code: 'BORROWER_PENALIZED' as const,
+				message: `Pengajuan ditolak. Anda masih memiliki peminjaman terlambat yang belum dikembalikan (#${unreturnedOverdue.requestCode}). Kembalikan unit terlebih dahulu ke loket lab.`
+			};
+		}
+
 		// 3. Verify available stock across [pickupDate, effectiveReturnDate]
 		const effectiveStock = Math.max(
 			0,

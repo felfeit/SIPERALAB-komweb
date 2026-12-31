@@ -15,7 +15,15 @@ import {
 	type InspectionCondition,
 	type LoanStatus
 } from '#lib/server/db/schema.ts';
-import { sendHandoverConfirmationEmail } from '#lib/server/services/mailer.ts';
+import {
+	sendHandoverConfirmationEmail,
+	sendPenaltyAppliedEmail
+} from '#lib/server/services/mailer.ts';
+import {
+	applyLateReturnPenalty,
+	shouldApplyLatePenalty,
+	type ApplyLatePenaltyResult
+} from '#lib/server/services/penalties.ts';
 import type { AuthenticatedPicUser } from '#lib/server/services/pic-auth.ts';
 import { verifyQrPayload } from '#lib/server/services/tokens.ts';
 
@@ -378,6 +386,8 @@ export type ConfirmHandoverResult =
 			bastPdfUrl: string;
 			wasLate: boolean;
 			daysLate: number;
+			penaltyApplied: boolean;
+			penaltyBlockedUntilDisplay: string | null;
 			emailSent: boolean;
 	  }
 	| {
@@ -510,6 +520,24 @@ export async function confirmHandoverInspection(
 			}
 		});
 
+		// Automatically apply 14-workday penalty on late check-in (PRD-05 FR-3)
+		let penaltyResult: ApplyLatePenaltyResult | null = null;
+		if (input.action === 'CHECKIN' && shouldApplyLatePenalty(lateness)) {
+			penaltyResult = await applyLateReturnPenalty(
+				{
+					loanId: loan.id,
+					requestCode: loan.requestCode,
+					borrowerName: loan.borrowerName,
+					borrowerEmail: loan.borrowerEmail,
+					borrowerIdNumber: loan.borrowerIdNumber,
+					equipmentName: eqName,
+					returnedAt: now,
+					daysLate: lateness.daysLate
+				},
+				tx
+			);
+		}
+
 		return {
 			ok: true as const,
 			loan,
@@ -517,7 +545,8 @@ export async function confirmHandoverInspection(
 			newStatus,
 			bastPdfUrl,
 			lateness,
-			conditionLabel
+			conditionLabel,
+			penaltyResult
 		};
 	});
 
@@ -552,6 +581,28 @@ export async function confirmHandoverInspection(
 		);
 	}
 
+	// Send dedicated 14-workday penalty notice email when late return triggers penalty
+	if (txResult.penaltyResult) {
+		try {
+			await sendPenaltyAppliedEmail({
+				to: txResult.loan.borrowerEmail,
+				borrowerName: txResult.loan.borrowerName,
+				borrowerIdNumber: txResult.loan.borrowerIdNumber,
+				requestCode: txResult.loan.requestCode,
+				equipmentName: txResult.equipmentName,
+				daysLate: txResult.lateness.daysLate,
+				blockedUntilDisplay: txResult.penaltyResult.blockedUntilDisplay,
+				reason: txResult.penaltyResult.reason
+			});
+		} catch (err) {
+			console.error(
+				'[mailer] Failed to send penalty notice email for request:',
+				txResult.loan.requestCode,
+				err instanceof Error ? err.message : 'Unknown error'
+			);
+		}
+	}
+
 	return {
 		ok: true,
 		action: input.action,
@@ -560,6 +611,8 @@ export async function confirmHandoverInspection(
 		bastPdfUrl: txResult.bastPdfUrl,
 		wasLate: txResult.lateness.wasLate,
 		daysLate: txResult.lateness.daysLate,
+		penaltyApplied: txResult.penaltyResult !== null,
+		penaltyBlockedUntilDisplay: txResult.penaltyResult?.blockedUntilDisplay ?? null,
 		emailSent
 	};
 }

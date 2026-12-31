@@ -13,6 +13,7 @@ import {
 	equipment,
 	loanRequests,
 	magicLinks,
+	notificationLogs,
 	type LoanStatus
 } from '#lib/server/db/schema.ts';
 import { findActivePenalty } from '#lib/server/services/loan-requests.ts';
@@ -66,6 +67,7 @@ export function evaluateApprovalPreconditions(params: {
 	maintenanceStock: number;
 	maxReservedUnits: number;
 	hasPenalty: boolean;
+	penaltyBlockedUntilDisplay?: string | null;
 }):
 	| { ok: true; availableUnits: number }
 	| {
@@ -84,12 +86,14 @@ export function evaluateApprovalPreconditions(params: {
 	}
 
 	if (params.hasPenalty) {
+		const untilPart = params.penaltyBlockedUntilDisplay
+			? ` hingga ${params.penaltyBlockedUntilDisplay}`
+			: '';
 		return {
 			ok: false,
 			status: 403,
 			code: 'BORROWER_PENALIZED',
-			message:
-				'Peminjam memiliki penalti penangguhan 14 hari kerja yang masih aktif. Permohonan tidak dapat disetujui.'
+			message: `Peminjam memiliki penalti penangguhan 14 hari kerja yang masih aktif${untilPart}. Permohonan tidak dapat disetujui.`
 		};
 	}
 
@@ -419,7 +423,10 @@ export async function approveLoanRequest(params: {
 			totalStock: lockedEquipment.totalStock,
 			maintenanceStock: lockedEquipment.maintenanceStock,
 			maxReservedUnits,
-			hasPenalty: activePenalty !== null
+			hasPenalty: activePenalty !== null,
+			penaltyBlockedUntilDisplay: activePenalty
+				? formatWibDateTime(activePenalty.blockedUntil, { includeDayName: true })
+				: null
 		});
 
 		if (!precondition.ok) {
@@ -666,6 +673,8 @@ export async function sendBorrowerManualReminder(params: {
 	}
 
 	const isOverdue = loan.status === 'OVERDUE' || loan.effectiveDueAt.getTime() < Date.now();
+	const todayWib = getTodayWibDateString();
+	const notifType = isOverdue ? 'OVERDUE' : 'DUE_TODAY';
 
 	await sendManualReminderEmail({
 		to: loan.borrowerEmail,
@@ -676,6 +685,37 @@ export async function sendBorrowerManualReminder(params: {
 		effectiveDueDisplay: formatWibDateTime(loan.effectiveDueAt, { includeDayName: true }),
 		isOverdue,
 		picName: params.picUser.name
+	});
+
+	// Record notification deduplication & audit trail cleanly
+	await db
+		.insert(notificationLogs)
+		.values({
+			requestId: loan.id,
+			notificationType: notifType,
+			sentDateWib: todayWib
+		})
+		.onConflictDoNothing({
+			target: [
+				notificationLogs.requestId,
+				notificationLogs.notificationType,
+				notificationLogs.sentDateWib
+			]
+		});
+
+	await db.insert(auditLogs).values({
+		requestId: loan.id,
+		eventType: isOverdue ? 'MARKED_OVERDUE' : 'APPROVED',
+		actorType: 'PIC',
+		actorPicId: params.picUser.id,
+		actorName: params.picUser.name,
+		summary: `Email pengingat manual (${isOverdue ? 'keterlambatan' : 'jatuh tempo hari ini'}) dikirim ke peminjam #${loan.requestCode}.`,
+		metadata: {
+			requestCode: loan.requestCode,
+			action: 'MANUAL_REMINDER',
+			notificationType: notifType,
+			sentDateWib: todayWib
+		}
 	});
 
 	return {

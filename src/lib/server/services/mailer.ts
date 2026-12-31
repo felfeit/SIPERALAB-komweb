@@ -570,3 +570,140 @@ export async function sendHandoverConfirmationEmail(
 		text
 	});
 }
+
+export interface PenaltyAppliedEmailParams {
+	to: string;
+	borrowerName: string;
+	borrowerIdNumber: string;
+	requestCode: string;
+	equipmentName: string;
+	daysLate: number;
+	blockedUntilDisplay: string;
+	reason: string;
+}
+
+/**
+ * Send Indonesian 14-working-day penalty notification email after a late return (PRD-05 FR-3).
+ */
+export async function sendPenaltyAppliedEmail(params: PenaltyAppliedEmailParams): Promise<void> {
+	const baseUrl = PUBLIC_APP_URL.replace(/\/+$/, '');
+	const guideUrl = `${baseUrl}/guide`;
+
+	const html = renderEmailShell({
+		preheader: `Penangguhan 14 hari kerja diterapkan hingga ${params.blockedUntilDisplay}.`,
+		title: `Pemberitahuan Penangguhan 14 Hari Kerja (#${params.requestCode})`,
+		bodyHtml: `
+			<p style="margin:0 0 14px;">Halo <strong>${escapeHtml(params.borrowerName)}</strong>,</p>
+			<p style="margin:0 0 16px;">
+				Karena pengembalian perangkat <strong>${escapeHtml(params.equipmentName)}</strong> pada transaksi
+				<strong>#${escapeHtml(params.requestCode)}</strong> melewati batas jatuh tempo efektif
+				(terlambat <strong>${params.daysLate} hari</strong>), sistem SiPeraLab menerapkan masa jeda
+				(penangguhan hak peminjaman) selama <strong>14 hari kerja</strong>.
+			</p>
+			<div style="background-color:#FEE2E2;border:1px solid #FCA5A5;border-radius:12px;padding:14px 16px;font-size:13px;color:#991B1B;">
+				<div style="font-weight:700;margin-bottom:6px;">Detail Penangguhan Akun Peminjam</div>
+				<div>NIM / NIP: <strong>${escapeHtml(params.borrowerIdNumber)}</strong></div>
+				<div>Alasan: ${escapeHtml(params.reason)}</div>
+				<div style="margin-top:4px;">Berlaku Hingga: <strong>${escapeHtml(params.blockedUntilDisplay)}</strong></div>
+			</div>
+			<p style="margin:16px 0 0;font-size:13px;color:#6B7280;">
+				Selama masa penangguhan berlangsung, pengajuan peminjaman baru tidak dapat diproses. Jika terdapat kendala administratif atau keadaan kahar, silakan hubungi PIC Laboratorium.
+			</p>
+		`,
+		ctaLabel: 'Baca Regulasi Laboratorium',
+		ctaUrl: guideUrl,
+		footerNote:
+			'Pemberitahuan ini dikirim otomatis oleh mesin penalti SiPeraLab (14 hari kerja tidak termasuk akhir pekan dan hari libur lab).'
+	});
+
+	const text = [
+		`Halo ${params.borrowerName},`,
+		'',
+		`PEMBERITAHUAN PENANGGUHAN 14 HARI KERJA (#${params.requestCode})`,
+		`Pengembalian ${params.equipmentName} tercatat terlambat ${params.daysLate} hari.`,
+		`- NIM/NIP: ${params.borrowerIdNumber}`,
+		`- Alasan: ${params.reason}`,
+		`- Penangguhan Berlaku Hingga: ${params.blockedUntilDisplay}`,
+		'',
+		`Regulasi Laboratorium: ${guideUrl}`
+	].join('\n');
+
+	await getTransporter().sendMail({
+		from: SMTP_FROM,
+		to: params.to,
+		subject: `[SiPeraLab] Penangguhan Peminjaman 14 Hari Kerja (#${params.requestCode})`,
+		html,
+		text
+	});
+}
+
+export interface AutomatedReminderEmailParams {
+	to: string;
+	borrowerName: string;
+	requestCode: string;
+	equipmentName: string;
+	quantity: number;
+	effectiveDueDisplay: string;
+	notificationType: 'DUE_TODAY' | 'OVERDUE';
+	daysLate?: number;
+}
+
+/**
+ * Send deduplicated automated H-0 (DUE_TODAY) or OVERDUE reminder email from the daily cron sweep.
+ */
+export async function sendAutomatedReminderEmail(
+	params: AutomatedReminderEmailParams
+): Promise<void> {
+	const baseUrl = PUBLIC_APP_URL.replace(/\/+$/, '');
+	const lookupUrl = `${baseUrl}/requests/lookup`;
+	const isOverdue = params.notificationType === 'OVERDUE';
+
+	const title = isOverdue
+		? `Peringatan Keterlambatan Pengembalian #${params.requestCode}`
+		: `Pengingat Jatuh Tempo Hari Ini #${params.requestCode}`;
+
+	const html = renderEmailShell({
+		preheader: isOverdue
+			? `Peminjaman #${params.requestCode} telah melewati batas jatuh tempo efektif.`
+			: `Peminjaman #${params.requestCode} jatuh tempo hari ini (${params.effectiveDueDisplay}).`,
+		title,
+		bodyHtml: `
+			<p style="margin:0 0 14px;">Halo <strong>${escapeHtml(params.borrowerName)}</strong>,</p>
+			<p style="margin:0 0 16px;">
+				${
+					isOverdue
+						? `Peminjaman <strong>${escapeHtml(params.equipmentName)} (${params.quantity} unit)</strong> pada transaksi <strong>#${escapeHtml(params.requestCode)}</strong> telah melewati batas jatuh tempo efektif${params.daysLate ? ` (${params.daysLate} hari terlambat)` : ''}. Harap segera kembalikan perangkat ke loket Laboratorium Informatika.`
+						: `Mengingatkan bahwa peminjaman <strong>${escapeHtml(params.equipmentName)} (${params.quantity} unit)</strong> pada transaksi <strong>#${escapeHtml(params.requestCode)}</strong> jatuh tempo hari ini. Pastikan seluruh aksesori lengkap saat pengembalian.`
+				}
+			</p>
+			<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:${isOverdue ? '#FEE2E2' : '#FEF3C7'};border:1px solid ${isOverdue ? '#FCA5A5' : '#FCD34D'};border-radius:12px;padding:14px 16px;font-size:13px;">
+				<tr><td style="padding:3px 0;color:#6B7280;">Kode Transaksi</td><td style="padding:3px 0;font-weight:700;text-align:right;color:#18181B;">#${escapeHtml(params.requestCode)}</td></tr>
+				<tr><td style="padding:3px 0;color:#6B7280;">Batas Pengembalian Efektif</td><td style="padding:3px 0;font-weight:700;text-align:right;color:${isOverdue ? '#B91C1C' : '#B45309'};">${escapeHtml(params.effectiveDueDisplay)}</td></tr>
+			</table>
+		`,
+		ctaLabel: 'Buka Status & Tiket QR',
+		ctaUrl: lookupUrl,
+		footerNote:
+			'Keterlambatan pengembalian melewati batas jatuh tempo dikenakan sanksi penangguhan otomatis selama 14 hari kerja.'
+	});
+
+	const text = [
+		`Halo ${params.borrowerName},`,
+		'',
+		isOverdue
+			? `PERINGATAN TERLAMBAT (#${params.requestCode}): ${params.equipmentName} (${params.quantity} unit) telah melewati batas jatuh tempo ${params.effectiveDueDisplay}. Segera kembalikan ke loket lab.`
+			: `PENGINGAT JATUH TEMPO HARI INI (#${params.requestCode}): ${params.equipmentName} (${params.quantity} unit) jatuh tempo pada ${params.effectiveDueDisplay}.`,
+		'',
+		`Buka status & tiket QR: ${lookupUrl}`
+	].join('\n');
+
+	await getTransporter().sendMail({
+		from: SMTP_FROM,
+		to: params.to,
+		subject: isOverdue
+			? `[SiPeraLab] Peringatan Terlambat #${params.requestCode}`
+			: `[SiPeraLab] Pengingat Jatuh Tempo Hari Ini #${params.requestCode}`,
+		html,
+		text
+	});
+}
